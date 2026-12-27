@@ -142,6 +142,8 @@ jobs:
             NGINX_CONFIG=nginx.prod.conf
           tags: ${{ env.REGISTRY }}/devtinder-frontend:${{ env.IMAGE_TAG }}
   deploy-test:
+    # Disabled while hosted on Render; remove this line when moving back to a VPS
+    if: false
     needs:
       - test
       - build-and-push
