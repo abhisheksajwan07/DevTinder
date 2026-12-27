@@ -33,6 +33,13 @@ const envSchema = z.object({
 
   VOYAGE_API_KEY: z.string().min(1),
   OAUTH_TOKEN_ENCRYPTION_KEY: z.string().length(64),
+
+  RUN_WORKERS_IN_PROCESS: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  DB_POOL_MAX: z.coerce.number().int().positive().default(50),
+  DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().positive().default(3000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

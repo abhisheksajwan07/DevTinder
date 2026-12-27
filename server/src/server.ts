@@ -14,10 +14,33 @@ export const io = createSocketServer(httpServer);
 console.log("Socket.IO initialized");
 registerSocketHandler(io);
 
+let inProcessWorkers: Array<{ close: () => Promise<void> }> = [];
+
 async function startServer() {
   // Presence is ephemeral. Clear socket IDs left behind by a crashed or
   // force-stopped dev server; active clients reconnect and register again.
   await presenceService.clearAllPresenceKeys();
+
+  if (env.RUN_WORKERS_IN_PROCESS) {
+    const [
+      { emailWorker },
+      { embeddingWorker },
+      { matchingWorker },
+      { githubSyncWorker },
+    ] = await Promise.all([
+      import("./workers/worker.email.js"),
+      import("./workers/worker.embedding.js"),
+      import("./workers/worker.match.js"),
+      import("./workers/worker.github.js"),
+    ]);
+    inProcessWorkers = [
+      emailWorker,
+      embeddingWorker,
+      matchingWorker,
+      githubSyncWorker,
+    ];
+    logger.info("In-process BullMQ workers started");
+  }
 
   httpServer.listen(env.PORT, () => {
     logger.info(`Server running on port ${env.PORT}`);
@@ -35,6 +58,9 @@ async function gracefulShutdown(signal: string) {
   await new Promise<void>((resolve) => {
     httpServer.close(() => resolve());
   });
+  if (inProcessWorkers.length > 0) {
+    await Promise.all(inProcessWorkers.map((worker) => worker.close()));
+  }
   await redis.quit();
   await pool.end();
 

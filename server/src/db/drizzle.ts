@@ -12,9 +12,9 @@ import * as githubSchema from "./schema/github.schema.js";
 import * as messageSchema from "./schema/message.schema.js";
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  max: 50,
+  max: env.DB_POOL_MAX,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 3000,
+  connectionTimeoutMillis: env.DB_CONNECTION_TIMEOUT_MS,
 });
 
 export const db = drizzle(pool, {

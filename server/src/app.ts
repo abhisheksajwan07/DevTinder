@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -27,10 +29,29 @@ import { pool } from "./db/drizzle.js";
 import { redis } from "./config/redis.js";
 
 const app = express();
+const frontendDist = path.resolve(process.cwd(), "public");
+const hasFrontendBuild = existsSync(path.join(frontendDist, "index.html"));
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+        imgSrc: ["'self'", "data:", "blob:", "https:"],
+        connectSrc: ["'self'", "ws:", "wss:"],
+      },
+    },
+  }),
+);
+
+if (hasFrontendBuild) {
+  app.use(express.static(frontendDist, { index: false }));
+}
 
 
 app.get("/metrics", metricsHandler);
@@ -93,6 +114,26 @@ app.use("/v1/chat", chatRoutes);
 app.use("/v1/github", githubRoutes);
 app.use("/v1/profiles", profileRoutes);
 app.use("/v1/matches", matchRoutes);
+
+if (hasFrontendBuild) {
+  app.use((req, res, next) => {
+    if (
+      req.method !== "GET" ||
+      req.path.startsWith("/v1") ||
+      req.path.startsWith("/assets/") ||
+      req.path.startsWith("/socket.io") ||
+      req.path === "/health" ||
+      req.path === "/ready" ||
+      req.path === "/metrics" ||
+      req.path.startsWith("/admin/queues")
+    ) {
+      return next();
+    }
+
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.sendFile(path.join(frontendDist, "index.html"));
+  });
+}
 
 app.use(globalErrorHandler);
 
