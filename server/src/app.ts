@@ -84,8 +84,6 @@ app.get("/ready", async (_req, res) => {
   }
 });
 
-app.use(watchtower);
-
 const allowedOrigins = new Set(
   [env.CLIENT_URL, ...env.CORS_ALLOWED_ORIGINS.split(",")]
     .map((origin) => origin.trim())
@@ -104,6 +102,7 @@ app.use(
     credentials: true,
   }),
 );
+app.use("/v1", watchtower);
 app.use(express.json());
 app.use(cookieParser());
 app.use(globalLimiter);

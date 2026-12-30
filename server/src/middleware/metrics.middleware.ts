@@ -29,20 +29,41 @@ export const httpRequestDurationSeconds = new Histogram<string>({
   registers: [metricsRegistry],
 });
 
+function getBasePathFromOriginalUrl(
+  originalUrl: string,
+  routePath: string,
+): string {
+  const pathname = originalUrl.split(/[?#]/)[0] || "/";
+  const pathSegments = pathname.split("/").filter(Boolean);
+  const routeSegments = routePath.split("/").filter(Boolean);
+
+  if (pathSegments.length < routeSegments.length) {
+    return "";
+  }
+
+  const baseSegments = pathSegments.slice(
+    0,
+    pathSegments.length - routeSegments.length,
+  );
+  return baseSegments.length > 0 ? `/${baseSegments.join("/")}` : "";
+}
+
 function resolveRouteLabel(req: Request): string {
+  const rawRoutePath: unknown = (req.route as { path?: unknown } | undefined)
+    ?.path;
+  const routePath = Array.isArray(rawRoutePath)
+    ? rawRoutePath[0]
+    : rawRoutePath;
 
-  const routePath: string | undefined = (
-    req.route as { path?: string } | undefined
-  )?.path;
-
-  if (!routePath) {
+  if (typeof routePath !== "string") {
     return "unknown";
   }
 
-  // Express 5 with sub-routers: req.route.path only gives the sub-path
-  // (e.g. "/:id"). We prepend the matched baseUrl to reconstruct the full
-  // pattern (e.g. "/v1/users/:id").
-  const base: string = req.baseUrl ?? "";
+  // Express 5 resets req.baseUrl to "" when a route calls next(err) and exits
+  // the router before res "finish" fires. Fall back to req.originalUrl so error
+  // metrics keep their mount prefix (e.g. "/v1/profiles/:username").
+  const base =
+    req.baseUrl || getBasePathFromOriginalUrl(req.originalUrl, routePath);
   return base + routePath;
 }
 
