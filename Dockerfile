@@ -11,6 +11,7 @@ FROM node:24-alpine AS server-builder
 
 WORKDIR /app/server
 COPY server/package*.json ./
+COPY server/vendor ./vendor
 RUN npm ci
 COPY server/ ./
 RUN npm run build
@@ -19,6 +20,7 @@ FROM node:24-alpine AS runner
 
 WORKDIR /app/server
 COPY server/package*.json ./
+COPY server/vendor ./vendor
 RUN npm ci --omit=dev
 
 COPY --from=server-builder /app/server/dist ./dist

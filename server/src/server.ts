@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import app from "./app.js";
+import app, { watchtower } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { createSocketServer } from "./module/socket/createSocket.js";
@@ -58,6 +58,7 @@ async function gracefulShutdown(signal: string) {
   await new Promise<void>((resolve) => {
     httpServer.close(() => resolve());
   });
+  await watchtower.monitor.shutdown()
   if (inProcessWorkers.length > 0) {
     await Promise.all(inProcessWorkers.map((worker) => worker.close()));
   }

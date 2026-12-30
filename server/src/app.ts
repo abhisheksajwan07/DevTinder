@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
 
+import { monitor } from "@api-monitoring/sdk";
 import { httpLogger } from "./middleware/httpLogger.middleware.js";
 import { globalErrorHandler } from "./middleware/globalError.middleware.js";
 import authRouter from "./module/auth/auth.route.js";
@@ -27,6 +28,14 @@ import { serverAdapter } from "./bull-board.js";
 import { env } from "./config/env.js";
 import { pool } from "./db/drizzle.js";
 import { redis } from "./config/redis.js";
+
+export const watchtower = monitor({
+  apiKey: process.env.WATCHTOWER_API_KEY,
+  serviceName: "devtinder-api",
+  endpointUrl: process.env.WATCHTOWER_ENDPOINT_URL,
+  flushIntervalMs: 5000,
+  disabled: !process.env.WATCHTOWER_API_KEY || env.NODE_ENV === "test",
+});
 
 const app = express();
 const frontendDist = path.resolve(process.cwd(), "public");
@@ -75,7 +84,7 @@ app.get("/ready", async (_req, res) => {
   }
 });
 
-
+app.use(watchtower);
 
 const allowedOrigins = new Set(
   [env.CLIENT_URL, ...env.CORS_ALLOWED_ORIGINS.split(",")]

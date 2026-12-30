@@ -38,6 +38,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@api-monitoring/sdk": "file:vendor/api-monitoring-sdk-1.0.0.tgz",
     "@bull-board/api": "^8.0.2",
     "@bull-board/express": "^8.0.2",
     "@types/pg": "^8.20.0",
