@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /onboarding
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /v1/
+Disallow: /admin/
+Disallow: /socket.io/
+
+Sitemap: https://devtinder.abhishekbytes.space/sitemap.xml

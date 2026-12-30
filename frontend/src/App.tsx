@@ -30,6 +30,7 @@ import PublicOnlyRoute from "./components/auth/PublicOnlyRoute";
 import VerifyEmailRoute from "./components/auth/VerifyEmailRoute";
 import { HomeRoute } from "./routes/HomeRoute";
 import ChatPage from "./pages/ChatPage";
+import RouteSeo from "./components/RouteSeo";
 
 export function LandingPage() {
   return (
@@ -70,29 +71,34 @@ function App() {
   }, [user, isError, error]);
   if (isLoading) {
     return (
-      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#fdfcfb] text-[#242322]">
-        <div className="pointer-events-none absolute inset-0 bg-grid-dots opacity-60 [mask-image:radial-gradient(circle_at_center,black_20%,transparent_80%)]" />
+      <>
+        <RouteSeo />
+        <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#fdfcfb] text-[#242322]">
+          <div className="pointer-events-none absolute inset-0 bg-grid-dots opacity-60 [mask-image:radial-gradient(circle_at_center,black_20%,transparent_80%)]" />
 
-        <div className="relative flex flex-col items-center gap-5 rounded-[30px] border border-[#f1e9e3] bg-white/80 px-8 py-8 shadow-[0_24px_80px_rgba(38,24,14,0.08)] backdrop-blur-sm">
-          <div className="flex flex-col items-center text-center">
-            <span className="text-2xl font-bold tracking-tight text-[#242322]">
-              Dev<span className="text-orange-500">Tinder</span>
-            </span>
-            <h1 className="mt-1 text-sm font-medium text-[#77736e]">
-              Finding your match…
-            </h1>
-          </div>
+          <div className="relative flex flex-col items-center gap-5 rounded-[30px] border border-[#f1e9e3] bg-white/80 px-8 py-8 shadow-[0_24px_80px_rgba(38,24,14,0.08)] backdrop-blur-sm">
+            <div className="flex flex-col items-center text-center">
+              <span className="text-2xl font-bold tracking-tight text-[#242322]">
+                Dev<span className="text-orange-500">Tinder</span>
+              </span>
+              <h1 className="mt-1 text-sm font-medium text-[#77736e]">
+                Finding your match…
+              </h1>
+            </div>
 
-          <div className="flex h-10 items-center gap-3 rounded-full border border-orange-100 bg-orange-50/70 px-4 py-2 text-sm text-[#5f514b]">
-            <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-orange-500" />
-            <span>Loading your profile...</span>
+            <div className="flex h-10 items-center gap-3 rounded-full border border-orange-100 bg-orange-50/70 px-4 py-2 text-sm text-[#5f514b]">
+              <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-orange-500" />
+              <span>Loading your profile...</span>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </>
     );
   }
   return (
-    <Routes>
+    <>
+      <RouteSeo />
+      <Routes>
       {/* Public */}
       <Route path="/" element={<HomeRoute />} />
 
@@ -131,6 +137,8 @@ function App() {
       {/* ---Fallback ---*/}
       <Route path="*" element={<LandingPage />} />
     </Routes>
+    </>
+  );
   );
 }
 
