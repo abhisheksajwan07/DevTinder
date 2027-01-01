@@ -1,6 +1,7 @@
-import { Worker } from "bullmq";
-import { bullMQConnection } from "../config/redis.js";
+import { UnrecoverableError, Worker } from "bullmq";
+import { bullMQConnection, redis } from "../config/redis.js";
 import { logger } from "../config/logger.js";
+import { AppError } from "../utils/AppError.js";
 import {
   GITHUB_SYNC_QUEUE_NAME,
   type GitHubSyncJobData,
@@ -9,23 +10,31 @@ import {
   createEmbeddingJobId,
   embeddingQueue,
 } from "../queues/embedding.queue.js";
-import { githubApiClient, githubRepository } from "../module/github/github.dependencies.js";
+import {
+  githubApiClient,
+  githubRepository,
+} from "../module/github/github.dependencies.js";
+import { getGitHubSyncCooldownKey } from "../module/github/github.service.js";
+
+function isNonRetryableGitHubError(err: unknown): err is AppError {
+  return (
+    err instanceof AppError &&
+    (err.statusCode === 401 ||
+      err.statusCode === 404 ||
+      err.code === "GITHUB_ACCOUNT_ID_MISSING")
+  );
+}
 
 export const githubSyncWorker = new Worker<GitHubSyncJobData>(
   GITHUB_SYNC_QUEUE_NAME,
   async (job) => {
     const { profileId } = job.data;
 
-    logger.info(
-      { profileId },
-      "[GitHubWorker] Sync job received",
-    );
-
+    logger.info({ profileId }, "[GitHubWorker] Sync job received");
 
     const account = await githubRepository.findGitHubAccount(profileId);
 
     if (!account) {
-
       logger.warn(
         { profileId },
         "[GitHubWorker] No GitHub account found — skipping sync",
@@ -38,13 +47,19 @@ export const githubSyncWorker = new Worker<GitHubSyncJobData>(
       return;
     }
 
+    let githubUser;
+    let apiRepos;
+    let source;
 
-    const accessToken = await githubApiClient.getValidAccessToken(account);
-
-
-    const githubUser = await githubApiClient.getProfile(accessToken);
-    const apiRepos = await githubApiClient.getRepositories(accessToken);
-
+    try {
+      ({ githubUser, apiRepos, source } =
+        await githubApiClient.syncAccountData(account));
+    } catch (err) {
+      if (isNonRetryableGitHubError(err)) {
+        throw new UnrecoverableError(err.message);
+      }
+      throw err;
+    }
 
     await githubRepository.syncGitHubData(
       profileId,
@@ -69,7 +84,6 @@ export const githubSyncWorker = new Worker<GitHubSyncJobData>(
       })),
     );
 
-
     await embeddingQueue.add(
       "generate_embedding",
       { profileId },
@@ -77,7 +91,7 @@ export const githubSyncWorker = new Worker<GitHubSyncJobData>(
     );
 
     logger.info(
-      { profileId, repoCount: apiRepos.length },
+      { profileId, repoCount: apiRepos.length, syncSource: source },
       "[GitHubWorker] Repositories synced — done",
     );
   },
@@ -87,13 +101,35 @@ export const githubSyncWorker = new Worker<GitHubSyncJobData>(
   },
 );
 
+githubSyncWorker.on("failed", async (job, err) => {
+  const maxAttempts = job?.opts.attempts ?? 1;
+  const isFinalFailure =
+    err instanceof UnrecoverableError ||
+    (job ? job.attemptsMade >= maxAttempts : false);
 
-
-githubSyncWorker.on("failed", (job, err) => {
   logger.error(
-    { err, profileId: job?.data.profileId, jobId: job?.id },
+    {
+      err,
+      profileId: job?.data.profileId,
+      jobId: job?.id,
+      attemptsMade: job?.attemptsMade,
+      maxAttempts,
+      isFinalFailure,
+    },
     "[GitHubWorker] Job failed",
   );
+
+  // clear the 6h cooldown on final failure so user can try again
+  if (isFinalFailure && job?.data.profileId) {
+    try {
+      await redis.del(getGitHubSyncCooldownKey(job.data.profileId));
+    } catch (redisErr) {
+      logger.error(
+        { err: redisErr, profileId: job.data.profileId },
+        "[GitHubWorker] Failed to clear sync cooldown after job failure",
+      );
+    }
+  }
 });
 
 githubSyncWorker.on("completed", (job) => {

@@ -21,7 +21,7 @@ export class OnboardingService implements IOnboardingService {
       await githubSyncQueue.add(
         "github_sync",
         { profileId },
-        { jobId: `github-sync-${profileId}` },
+        { jobId: `github-sync-${profileId}-${Date.now()}` },
       );
     } else {
       await embeddingQueue.add(

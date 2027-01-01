@@ -44,6 +44,7 @@ export interface GitHubApiTokenResponse {
 export interface GitHubAuthAccount {
   id: string;
   userId: string;
+  providerAccountId: string;
   providerAccessToken: string | null;
   providerRefreshToken: string | null;
   providerTokenExpiresAt: Date | null;

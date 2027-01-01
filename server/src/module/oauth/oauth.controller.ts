@@ -276,7 +276,7 @@ export const githubConnectCallbackController = async (
     await githubSyncQueue.add(
       "github_sync",
       { profileId },
-      { jobId: `github-sync-${profileId}` },
+      { jobId: `github-sync-${profileId}-${Date.now()}` },
     );
   }
 

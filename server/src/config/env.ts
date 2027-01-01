@@ -33,6 +33,10 @@ const envSchema = z.object({
 
   VOYAGE_API_KEY: z.string().min(1),
   OAUTH_TOKEN_ENCRYPTION_KEY: z.string().length(64),
+  GITHUB_SYNC_TOKEN: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(1).optional(),
+  ),
 
   RUN_WORKERS_IN_PROCESS: z
     .enum(["true", "false"])

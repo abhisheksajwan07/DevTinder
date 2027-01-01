@@ -13,6 +13,10 @@ import type {
 
 const MANUAL_SYNC_COOLDOWN_SECONDS = 6 * 60 * 60;
 
+export function getGitHubSyncCooldownKey(profileId: string): string {
+  return `github-sync-cooldown:${profileId}`;
+}
+
 export class GitHubService {
   constructor(private readonly repository: IGitHubRepository) {}
 
@@ -37,7 +41,7 @@ export class GitHubService {
     }
 
     // rate-limit by authenticated profile, not only by ip. 
-    const cooldownKey = `github-sync-cooldown:${profileId}`;
+    const cooldownKey = getGitHubSyncCooldownKey(profileId);
     const lockAcquired = await redis.set(
       cooldownKey,
       "1",

@@ -29,6 +29,7 @@ export class GitHubRepository implements IGitHubRepository {
       .select({
         id: authAccounts.id,
         userId: authAccounts.userId,
+        providerAccountId: authAccounts.providerAccountId,
         providerAccessToken: authAccounts.providerAccessToken,
         providerRefreshToken: authAccounts.providerRefreshToken,
         providerTokenExpiresAt: authAccounts.providerTokenExpiresAt,
