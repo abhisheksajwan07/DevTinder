@@ -115,7 +115,8 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./server
-          push: true
+          # Disabled while hosted on Render; set to true when moving back to a VPS
+          push: false
           tags: ${{ env.REGISTRY }}/devtinder-server:${{ env.IMAGE_TAG }}
 
   build-and-push-frontend:
@@ -137,7 +138,8 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
-          push: true
+          # Disabled while hosted on Render; set to true when moving back to a VPS
+          push: false
           build-args: |
             NGINX_CONFIG=nginx.prod.conf
           tags: ${{ env.REGISTRY }}/devtinder-frontend:${{ env.IMAGE_TAG }}
